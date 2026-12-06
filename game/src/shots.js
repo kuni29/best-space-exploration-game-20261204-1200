@@ -32,13 +32,29 @@ function brakeFlight(ship) {
 }
 
 /**
+ * Brake to a stop without chasing the tail: turn first with no thrust (so
+ * the velocity direction stays put), and only thrust once roughly lined up.
+ * Thrusting while still turning can spin the ship into a limit cycle where
+ * it turns at full rate forever and never sheds speed.
+ */
+function brakeToStop(ship) {
+  const brake = Math.atan2(-ship.vy, -ship.vx);
+  const diff = angleDiff(brake, ship.angle);
+  if (Math.abs(diff) > 0.5) {
+    return { thrust: false, turn: diff > 0 ? 1 : -1, scan: false, reverse: false };
+  }
+  return { thrust: true, turn: Math.abs(diff) < 0.1 ? 0 : diff > 0 ? 1 : -1, scan: false, reverse: false };
+}
+
+/**
  * Cap the approach speed by the distance left: fast in the open, gentle
  * near the target, so the ship arrives instead of slamming into it. The
- * floor stays above an outer planet's orbital speed, or the ship can trail
- * a fast planet forever without ever closing the gap.
+ * floor stays above an outer planet's orbital speed (at most ~131 px/s) and
+ * below the 160 px/s hard-landing threshold, so the staging autopilot never
+ * dents the hull on arrival and the discovery log stays clean.
  */
 function speedCapped(ship, dist, tx, ty) {
-  const cap = Math.max(180, dist * 0.55);
+  const cap = Math.max(150, dist * 0.55);
   const speed = shipSpeed(ship);
   if (speed <= cap) return null;
   return brakeFlight(ship);
@@ -286,8 +302,10 @@ export function stageShot(name, game, step) {
     return { screen: 'title' };
   }
   if (name === 'station') {
-    // Fly straight to the nearest station and sit in dock until the tanks
-    // are full. No surveying on the way: this is a mid-mission refuel stop.
+    // Chart one site first, the honest way: the log and the HUD then show
+    // real survey results (DATA and ALLOYS above zero) before the refuel stop.
+    runAutopilot(game, step, 200, (g) => g.surveyedCount >= 1);
+    // Fly to the nearest station and sit in dock until the tanks are full.
     const maxSteps = Math.ceil(240 / DT);
     for (let i = 0; i < maxSteps; i += 1) {
       step(autopilotFlight(game, 'station'), DT);
@@ -299,7 +317,7 @@ export function stageShot(name, game, step) {
     for (let i = 0; i < 300; i += 1) {
       const s = shipSpeed(game.ship);
       if (s <= 12 && game.ship.docked) break;
-      step(s > 12 ? brakeFlight(game.ship) : { thrust: false, turn: 0, scan: false, reverse: false }, DT);
+      step(s > 12 ? brakeToStop(game.ship) : { thrust: false, turn: 0, scan: false, reverse: false }, DT);
     }
     game.camera.x = game.ship.x;
     game.camera.y = game.ship.y;
