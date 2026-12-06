@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall Cartographer — a space exploration game</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game" width="1280" height="800"></canvas>
+
+  <div id="hud-top">
+    <div class="hud-block">
+      <div class="hud-row"><span class="hud-label">FUEL</span><div class="bar"><div id="fuel-fill" class="bar-fill good"></div></div><span id="fuel-num" class="hud-num">100%</span></div>
+      <div class="hud-row"><span class="hud-label">HULL</span><div class="bar"><div id="hull-fill" class="bar-fill good"></div></div><span id="hull-num" class="hud-num">100%</span></div>
+    </div>
+    <div class="hud-block resources">
+      <div class="hud-row"><span class="hud-label">ALLOYS</span><span id="alloys-num" class="hud-num big">0</span></div>
+      <div class="hud-row"><span class="hud-label">DATA</span><span id="data-num" class="hud-num big">0</span></div>
+    </div>
+    <div class="hud-block">
+      <div class="hud-row"><span class="hud-label">SYSTEM</span><span id="system-name" class="hud-value">Aurora Reach</span></div>
+      <div class="hud-row"><span class="hud-label">OBJECTIVE</span><span id="objective" class="hud-value">Survey 0 / 12 sites</span></div>
+      <div class="hud-row"><span class="hud-label">SPEED</span><span id="speed-num" class="hud-value">0 km/h</span></div>
+    </div>
+  </div>
+
+  <div id="status-line" class="status">Surveying the sector</div>
+
+  <div id="log-panel">
+    <div class="log-title">DISCOVERY LOG</div>
+    <ul id="discovery-log"></ul>
+  </div>
+
+  <canvas id="minimap" width="220" height="150"></canvas>
+  <div id="minimap-label">SECTOR MAP</div>
+
+  <div id="toast"></div>
+  <div id="controls-hint"></div>
+
+  <div id="screen-title" class="screen">
+    <div class="screen-inner">
+      <div class="kicker">A SPACE EXPLORATION GAME</div>
+      <h1>STARFALL<br>CARTOGRAPHER</h1>
+      <p class="tagline">Six star systems. Twelve uncharted worlds. One small survey skiff<br>and a hold full of empty log pages.</p>
+      <p id="title-best" class="best-line">A new sector awaits its cartographer.</p>
+      <div class="controls-box">
+        <div><b>WASD / Arrows</b> — thrust &amp; turn</div>
+        <div><b>E</b> — hold to scan a planet or anomaly</div>
+        <div><b>Click</b> — set a course and let the helm fly it</div>
+        <div><b>Dock</b> at a station to refuel &amp; repair &nbsp;·&nbsp; <b>Scoop</b> fuel from gas giants</div>
+        <div>Watch for asteroid belts and solar flares. Chart <b>12 sites</b> to complete the mission.</div>
+      </div>
+      <div class="press-key">PRESS ENTER TO LAUNCH</div>
+    </div>
+  </div>
+
+  <div id="screen-complete" class="screen" style="display:none">
+    <div class="screen-inner">
+      <div class="kicker">MISSION COMPLETE</div>
+      <h1>THE SECTOR<br>IS CHARTED</h1>
+      <p class="tagline">Twelve sites surveyed. The map is yours now, Cartographer.</p>
+      <div id="complete-stats" class="stats-box"></div>
+      <div class="press-key">PRESS R TO SURVEY AGAIN</div>
+    </div>
+  </div>
+
+  <div id="screen-over" class="screen" style="display:none">
+    <div class="screen-inner">
+      <div class="kicker">MISSION FAILED</div>
+      <h1>SHIP LOST</h1>
+      <p id="over-reason" class="tagline"></p>
+      <div class="press-key">PRESS R TO RETRY</div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { startGame } from './src/main.js';
+startGame();
+</script>
+</body>
+</html>
