@@ -27,7 +27,7 @@ function planetName(rng, used) {
 
 function makePlanet(rng, used, orbitRadius, index) {
   const spec = rng.pick(PLANET_TYPES);
-  const radius = spec.type === 'gas' ? rng.range(34, 48) : rng.range(17, 30);
+  const radius = spec.type === 'gas' ? rng.range(32, 54) : rng.range(15, 33);
   const moons = [];
   const moonCount = spec.type === 'gas' ? rng.int(1, 2) : rng.chance(0.45) ? 1 : 0;
   for (let m = 0; m < moonCount; m += 1) {
@@ -53,6 +53,7 @@ function makePlanet(rng, used, orbitRadius, index) {
     radius,
     surveyed: false,
     scanProgress: 0,
+    cityLights: false,
     flavour: rng.pick(SURVEY_FLAVOUR),
     craters: Array.from({ length: 7 }, () => ({
       a: rng.angle(), d: rng.range(0.15, 0.75), r: rng.range(0.08, 0.2),
@@ -135,6 +136,16 @@ export function buildWorld(seed) {
     systems[0].station = { name: STATION_NAMES[0], x: systems[0].x + 560, y: systems[0].y - 320, angle: 0.4 };
     systems[3].station = { name: STATION_NAMES[1], x: systems[3].x - 560, y: systems[3].y + 300, angle: 2.1 };
   }
+  // City lights on exactly one world: the first jungle or ocean world, so a
+  // living planet reads in the frame. No rng is spent here, so the sector
+  // (names, positions, orbits) is unchanged.
+  let lit = null;
+  for (const sys of systems) {
+    for (const p of sys.planets) {
+      if (!lit && (p.type === 'jungle' || p.type === 'ocean')) lit = p;
+    }
+  }
+  (lit || systems[0].planets[0]).cityLights = true;
   const starfield = Array.from({ length: 340 }, () => ({
     x: rng.range(0, WORLD_W), y: rng.range(0, WORLD_H),
     size: rng.range(0.6, 2.2), tw: rng.range(0, Math.PI * 2),

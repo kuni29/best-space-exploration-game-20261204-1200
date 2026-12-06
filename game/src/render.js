@@ -107,6 +107,30 @@ function drawPlanet(ctx, sys, p, camera, time) {
   ctx.beginPath();
   ctx.arc(s.x, s.y, p.radius, 0, Math.PI * 2);
   ctx.fill();
+  // Surface detail, clipped to the disc.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, p.radius, 0, Math.PI * 2);
+  ctx.clip();
+  if (p.type === 'gas') {
+    // Horizontal bands, alternating light belts and shadowed belts.
+    for (let b = 0; b < 5; b += 1) {
+      const by = s.y - p.radius + ((b + 0.5) / 5) * p.radius * 2;
+      ctx.fillStyle = b % 2 === 0 ? 'rgba(255,240,200,0.20)' : 'rgba(60,30,10,0.16)';
+      ctx.fillRect(s.x - p.radius, by - p.radius * 0.13, p.radius * 2, p.radius * 0.26);
+    }
+  }
+  if (p.type === 'ice') {
+    // Bright polar caps, top and bottom.
+    ctx.fillStyle = 'rgba(240,248,255,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y - p.radius * 0.82, p.radius * 0.52, p.radius * 0.30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y + p.radius * 0.82, p.radius * 0.52, p.radius * 0.30, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
   // Surface markings and the night side.
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   for (const c of p.craters) {
@@ -126,6 +150,18 @@ function drawPlanet(ctx, sys, p, camera, time) {
   ctx.beginPath();
   ctx.arc(s.x, s.y, p.radius, 0, Math.PI * 2);
   ctx.fill();
+  if (p.cityLights) {
+    // Warm city lights on the night side, at fixed crater spots.
+    ctx.fillStyle = '#ffd27a';
+    for (const c of p.craters) {
+      if (Math.cos(c.a - lightAngle) >= 0) continue; // day side stays dark-free
+      const lx = s.x + Math.cos(c.a + 0.35) * p.radius * c.d * 0.9;
+      const ly = s.y + Math.sin(c.a + 0.35) * p.radius * c.d * 0.9;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.strokeStyle = p.colours[2] + '88';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -299,6 +335,15 @@ function drawShip(ctx, game, camera, time) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  // Soft glow ring so the skiff reads at thumbnail size.
+  const glow = ctx.createRadialGradient(s.x, s.y, 4, s.x, s.y, 40);
+  glow.addColorStop(0, 'rgba(127,227,255,0.22)');
+  glow.addColorStop(0.6, 'rgba(127,227,255,0.07)');
+  glow.addColorStop(1, 'rgba(127,227,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, 40, 0, Math.PI * 2);
+  ctx.fill();
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(ship.angle);
@@ -315,7 +360,8 @@ function drawShip(ctx, game, camera, time) {
     ctx.closePath();
     ctx.fill();
   }
-  // Hull: a swept survey skiff, white with a teal stripe and amber cockpit.
+  // Hull: a swept survey skiff, white with a teal stripe, glass canopy and
+  // amber wing markings, outlined so it reads against the starfield.
   ctx.fillStyle = '#e8eef7';
   ctx.beginPath();
   ctx.moveTo(20, 0);
@@ -325,6 +371,9 @@ function drawShip(ctx, game, camera, time) {
   ctx.lineTo(-8, 11);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = '#16324a';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
   ctx.fillStyle = '#2fa8a0';
   ctx.beginPath();
   ctx.moveTo(20, 0);
@@ -332,9 +381,29 @@ function drawShip(ctx, game, camera, time) {
   ctx.lineTo(-6, 4);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#ffb347';
+  // Amber wing markings, one stripe across each wing near the tip.
+  ctx.strokeStyle = '#ff7a3c';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(8, 0, 3.5, 0, Math.PI * 2);
+  ctx.moveTo(-5, -8.8);
+  ctx.lineTo(-10.5, -6.2);
+  ctx.moveTo(-5, 8.8);
+  ctx.lineTo(-10.5, 6.2);
+  ctx.stroke();
+  // Glass canopy with a bright highlight.
+  ctx.fillStyle = '#a8dcff';
+  ctx.beginPath();
+  ctx.ellipse(7, 0, 6.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(9, -1.5, 2.2, 1.4, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  // Engine glow at the tail, lit even when not thrusting.
+  ctx.fillStyle = 'rgba(255,179,71,0.9)';
+  ctx.beginPath();
+  ctx.arc(-15, 0, 2.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   // Scan ring while scanning.
